@@ -71,7 +71,7 @@
     display:flex;flex-direction:column;align-items:flex-start;gap:2px;user-select:none;-webkit-user-select:none;
   }
   .jour.weekend:not(.rempli){background:#17171e}
-  /* Case entièrement colorée, comme le planning CONET */
+  /* Case entièrement colorée */
   .jour-M{background:var(--m);border-color:var(--m);color:#17300c}
   .jour-S{background:var(--s);border-color:var(--s);color:#4d4305}
   .jour-N{background:var(--n);border-color:var(--n);color:#fff}
@@ -288,7 +288,7 @@
     opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:92vw;text-align:center;
   }
   #toast.visible{opacity:1;transform:translate(-50%,0)}
-  /* ---------- Vue Équipe (comme le planning CONET) ---------- */
+  /* ---------- Vue Équipe ---------- */
   body.vue-equipe-active main{max-width:1240px}
   .equipe-panneau{background:#edf1f6;color:#17233b;border-radius:24px;padding:12px;position:relative}
   .equipe-entete{
@@ -434,7 +434,7 @@
     .pastille{font-size:13.5px}
   }
 
-  /* ---------- Types de vacation (liste comme la photo d'Omar) ---------- */
+  /* ---------- Types de vacation ---------- */
   .recherche-types{position:relative;margin:0 0 14px}
   .recherche-types input{
     width:100%;padding:14px 16px 14px 46px;border-radius:999px;border:1px solid var(--ligne);
@@ -499,6 +499,33 @@
   .feuille .recherche-types{margin-bottom:12px}
   @media(max-width:420px){.palette-couleurs{grid-template-columns:repeat(4,1fr)}}
   .feuille h3{text-transform:none}
+  /* ---------- Heures sup / récup, rendez-vous, notes, anniversaires ---------- */
+  .jour .extra-ligne{font-size:10.5px;font-weight:800;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
+  .jour .extra-sup{background:#171205;color:var(--or2);border-radius:999px;padding:1px 7px}
+  .jour .extra-recup{background:rgba(20,24,40,.85);color:#a5d8f5;border-radius:999px;padding:1px 7px}
+  .jour .extra-icones{font-size:11px;font-weight:800;letter-spacing:2px;line-height:1.2}
+  .jour-extra{margin:0 0 16px}
+  .jour-extra .titre-extra{font-size:13px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--or2);margin:0 0 9px}
+  .extra-item{display:flex;align-items:center;gap:10px;padding:11px 12px;margin:0 0 8px;
+    border:1px solid var(--ligne);border-radius:14px;background:var(--noir2)}
+  .extra-item .infos-extra{flex:1;min-width:0;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
+  .extra-item .infos-extra b{color:var(--or2)}
+  .extra-item .infos-extra small{display:block;color:var(--doux);font-size:12.5px}
+  .btn-ajout-extra{display:block;width:100%;text-align:left;padding:14px 16px;margin:0 0 9px;
+    border-radius:999px;border:1px solid var(--or);color:var(--or2);
+    background:rgba(201,162,75,.10);font-size:15px;font-weight:700;min-height:50px}
+  .btn-ajout-extra:active{background:rgba(201,162,75,.22)}
+  .form-extra{display:grid;gap:4px;text-align:left}
+  .form-extra label.champ{margin-top:10px}
+  .form-extra input[type="time"],.form-extra textarea{
+    width:100%;padding:13px;border-radius:12px;border:1px solid var(--ligne);
+    background:var(--noir3);color:var(--texte);font-size:16px;min-height:48px;color-scheme:dark;font:inherit}
+  .form-extra textarea{min-height:84px;resize:vertical}
+  .choix-sup-recup{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+  .choix-sup-recup button{padding:13px 8px;border-radius:13px;border:1px solid var(--ligne);
+    background:var(--noir3);font-size:15px;font-weight:700;min-height:50px}
+  .choix-sup-recup button.choisi{border-color:var(--or);background:rgba(201,162,75,.18);color:var(--or2)}
+  .form-extra .actions-extra{display:grid;gap:9px;margin-top:16px}
   #vue-types .moisnav h2,#vue-agents .moisnav h2,#vue-import .moisnav h2,#vue-aide .moisnav h2,#vue-rappel .moisnav h2{text-transform:none}
 </style>
 </head>
@@ -548,7 +575,7 @@
       <span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span>
     </div>
     <div class="grille" id="grille"></div>
-    <p class="aide-courte">Touchez un jour pour choisir la vacation.<br>Appui long sur un jour pour en sélectionner plusieurs.</p>
+    <p class="aide-courte">Touchez un jour pour choisir la vacation et ajouter heures sup, rendez-vous ou note.<br>Appui long sur un jour pour en sélectionner plusieurs.</p>
     <button class="btn-large" id="btnSelectPlusieurs">Sélectionner plusieurs jours</button>
   </section>
 
@@ -696,9 +723,10 @@
       <ul>
         <li><b>Agents 3x8</b> (dans le menu ☰) : ajoutez les noms des agents à la main, chacun a son calendrier. Touchez un nom au-dessus du calendrier pour basculer d'un agent à l'autre.</li>
         <li><b>Import Excel</b> : un seul fichier remplit toute l'année d'un coup — une feuille par mois ou une feuille pour l'année entière, l'application lit toutes les feuilles et remplit les 12 mois de chaque agent. Un récapitulatif affiche les agents, les mois remplis et les jours posés.</li>
-        <li><b>Équipe du mois</b> : tout le monde sur un seul tableau, comme le planning CONET, avec la ligne « En poste ». Boutons Plein écran, PDF A4, Excel et Imprimer au-dessus du tableau. Touchez une case pour la corriger.</li>
+        <li><b>Équipe du mois</b> : tout le monde sur un seul tableau, avec la ligne « En poste ». Boutons Plein écran, PDF A4, Excel et Imprimer au-dessus du tableau. Touchez une case pour la corriger.</li>
         <li><b>Statistiques</b> : rapport du mois de l'agent sélectionné — heures faites et prévues, jours travaillés, repos, matinées, soirées, nuits, HD, congé/CP, dimanches travaillés et cycle. Le résumé s'affiche aussi au-dessus du calendrier.</li>
         <li><b>Un jour</b> : touchez le jour, puis choisissez la vacation.</li>
+        <li><b>Heures sup, récup, rendez-vous, notes, anniversaires</b> : touchez un jour, puis « + Ajouter des heures sup ou de récup », « + Ajouter un rendez-vous », « + Ajouter une note » ou « + Ajouter un anniversaire ». Les heures sup s'affichent sur la case du calendrier, et le total des heures sup et de la récup du mois est dans le rapport du mois et les Statistiques. Touchez un élément de la liste du jour pour le modifier ou le supprimer.</li>
         <li><b>Plusieurs jours</b> : appui long sur un jour (ou bouton « Sélectionner plusieurs jours »), touchez tous les jours voulus, puis touchez le type de vacation : ils se remplissent tous d'un coup.</li>
         <li><b>Corriger ou effacer</b> : touchez le jour et choisissez un autre type, ou « Aucun ».</li>
         <li><b>Types de vacation</b> (dans le menu ☰) : créez vos propres types avec le bouton « + Nouveau type » — nom, couleur au choix, durée de référence et jour travaillé ou non. Touchez le « … » d'un type pour le modifier (couleur comprise) ou le supprimer. La couleur choisie remplit toute la case du calendrier et se retrouve dans la vue Équipe, la légende et les statistiques ; les heures du rapport sont comptées selon la durée de référence de chaque type travaillé.</li>
@@ -750,6 +778,7 @@
   <div class="feuille" role="dialog" aria-modal="true">
     <h3 id="fenetreTitre"></h3>
     <p id="fenetreTexte"></p>
+    <div id="fenetreJour"></div>
     <div class="recherche-types" id="fenetreRecherche" style="display:none">
       <span class="loupe" aria-hidden="true">⌕</span>
       <input type="text" id="fenetreRechercheChamp" placeholder="Recherche" autocomplete="off" aria-label="Rechercher un type">
@@ -850,12 +879,22 @@
         if(lu.rappel) etat.rappel = Object.assign(etat.rappel, lu.rappel);
         // Ancienne version à un seul calendrier : on le garde comme premier agent
         if(etat.agents.length===0 && lu.jours && (lu.nom || Object.keys(lu.jours).length>0)){
-          var migre={id:nouvelId(), nom:lu.nom||"Mon planning", jours:lu.jours};
+          var migre={id:nouvelId(), nom:lu.nom||"Mon planning", jours:lu.jours, extras:lu.extras||{}};
           etat.agents=[migre]; etat.actifId=migre.id;
         }
       }
     }
   }catch(e){}
+  /* Heures sup/récup, rendez-vous, notes, anniversaires : gardés par agent
+     et par jour dans agent.extras[date]. Les anciennes données sans extras
+     sont complétées sans rien effacer. */
+  function assurerExtras(agent){
+    if(!agent) return agent;
+    if(!agent.jours || typeof agent.jours!=="object") agent.jours={};
+    if(!agent.extras || typeof agent.extras!=="object") agent.extras={};
+    return agent;
+  }
+  etat.agents.forEach(assurerExtras);
   function agentActif(){
     return etat.agents.find(function(a){return a.id===etat.actifId;}) || etat.agents[0] || null;
   }
@@ -926,6 +965,14 @@
       if(type){
         html+='<span class="libelle">'+echapper(TYPES[type].court)+'</span>';
       }
+      var exJour=extrasDuJour(agentActif(),cle);
+      if(exJour.supMinutes>0) html+='<span class="extra-ligne extra-sup">+'+formatMinutes(exJour.supMinutes)+' sup</span>';
+      if(exJour.recupMinutes>0) html+='<span class="extra-ligne extra-recup">récup '+formatMinutes(exJour.recupMinutes)+'</span>';
+      var icones="";
+      if(exJour.rdv.length) icones+="◷";
+      if(exJour.notes.length) icones+="✎";
+      if(exJour.anniversaires.length) icones+="🎂";
+      if(icones) html+='<span class="extra-icones" aria-hidden="true">'+icones+'</span>';
       btn.innerHTML=html;
       attacherJour(btn,cle);
       grille.appendChild(btn);
@@ -1064,6 +1111,7 @@
     document.getElementById("fenetreChoix").innerHTML="";
     document.getElementById("fenetreChoix").style.gridTemplateColumns="";
     document.getElementById("fenetreExtra").innerHTML="";
+    document.getElementById("fenetreJour").innerHTML="";
     document.getElementById("fenetreRecherche").style.display="none";
     document.getElementById("fenetreRechercheChamp").value="";
     document.getElementById("btnFermerFenetre").textContent="Fermer";
@@ -1075,6 +1123,7 @@
     fenetre.classList.remove("ouvert");
     document.getElementById("fenetreChoix").style.gridTemplateColumns="";
     document.getElementById("fenetreExtra").innerHTML="";
+    document.getElementById("fenetreJour").innerHTML="";
     document.getElementById("fenetreRecherche").style.display="none";
     document.getElementById("btnFermerFenetre").textContent="Fermer";
   }
@@ -1135,15 +1184,285 @@
     return carte;
   }
 
+
+  /* ---------------- Heures sup / récup, rendez-vous, notes, anniversaires ----------------
+     Par agent et par jour : agent.extras["2027-01-07"] = {
+       heures:[{id, genre:"sup"|"recup", minutes, note}],
+       rdv:[{id, heure:"14:30", texte}],
+       notes:[{id, texte}],
+       anniversaires:[{id, texte, annuel:true|false}] } */
+  function formatMinutes(minutes){
+    var total=Math.round(+minutes||0);
+    var h=Math.floor(total/60), m=total%60;
+    return m ? (h+"h"+String(m).padStart(2,"0")) : (h+"h");
+  }
+  function extrasBruts(agent,cle){
+    if(!agent) return null;
+    assurerExtras(agent);
+    var ex=agent.extras[cle];
+    return (ex && typeof ex==="object") ? ex : null;
+  }
+  function listeExtra(ex,champ){
+    return (ex && Array.isArray(ex[champ])) ? ex[champ] : [];
+  }
+  /* Vue du jour : les éléments du jour + les anniversaires annuels posés
+     le même jour un autre année (avec leur date d'origine pour modifier). */
+  function extrasDuJour(agent,cle){
+    var vue={heures:[],rdv:[],notes:[],anniversaires:[],supMinutes:0,recupMinutes:0};
+    if(!agent) return vue;
+    assurerExtras(agent);
+    var ex=extrasBruts(agent,cle);
+    listeExtra(ex,"heures").forEach(function(h){
+      vue.heures.push({item:h,source:cle});
+      if(h.genre==="recup") vue.recupMinutes+=(+h.minutes||0);
+      else vue.supMinutes+=(+h.minutes||0);
+    });
+    listeExtra(ex,"rdv").forEach(function(r){ vue.rdv.push({item:r,source:cle}); });
+    listeExtra(ex,"notes").forEach(function(n){ vue.notes.push({item:n,source:cle}); });
+    var mmjj=cle.slice(5);
+    Object.keys(agent.extras).forEach(function(autre){
+      if(autre!==cle && autre.slice(5)!==mmjj) return;
+      listeExtra(agent.extras[autre],"anniversaires").forEach(function(a){
+        if(autre===cle || a.annuel) vue.anniversaires.push({item:a,source:autre});
+      });
+    });
+    vue.rdv.sort(function(a,b){ return String(a.item.heure||"").localeCompare(String(b.item.heure||"")); });
+    return vue;
+  }
+  function totauxExtrasMois(agent){
+    var tot={supMinutes:0,recupMinutes:0};
+    if(!agent) return tot;
+    assurerExtras(agent);
+    var prefixe=iso(moisAffiche).slice(0,7);
+    Object.keys(agent.extras).forEach(function(cle){
+      if(cle.slice(0,7)!==prefixe) return;
+      listeExtra(agent.extras[cle],"heures").forEach(function(h){
+        if(h.genre==="recup") tot.recupMinutes+=(+h.minutes||0);
+        else tot.supMinutes+=(+h.minutes||0);
+      });
+    });
+    return tot;
+  }
+  function poserExtra(agent,cle,champ,item){
+    assurerExtras(agent);
+    if(!agent.extras[cle]) agent.extras[cle]={};
+    if(!Array.isArray(agent.extras[cle][champ])) agent.extras[cle][champ]=[];
+    var liste=agent.extras[cle][champ];
+    var i=liste.findIndex(function(x){ return x.id===item.id; });
+    if(i>=0) liste[i]=item; else liste.push(item);
+    sauver(); rendreCalendrier();
+  }
+  function supprimerExtra(agent,cle,champ,id){
+    var ex=extrasBruts(agent,cle);
+    if(!ex || !Array.isArray(ex[champ])) return;
+    ex[champ]=ex[champ].filter(function(x){ return x.id!==id; });
+    if(!listeExtra(ex,"heures").length && !listeExtra(ex,"rdv").length
+       && !listeExtra(ex,"notes").length && !listeExtra(ex,"anniversaires").length){
+      delete agent.extras[cle];
+    }
+    sauver(); rendreCalendrier();
+  }
+
+  /* Écran du jour : liste des éléments + les 4 boutons d'ajout,
+     au-dessus du choix du type de vacation. */
+  function rendreJourExtras(cle,agent){
+    var zone=document.getElementById("fenetreJour");
+    zone.innerHTML="";
+    if(!agent) return;
+    var vue=extrasDuJour(agent,cle);
+    var bloc=document.createElement("div");
+    bloc.className="jour-extra";
+    var lignes=[];
+    vue.heures.forEach(function(e){
+      var h=e.item;
+      lignes.push({champ:"heures",source:e.source,item:h,
+        html:(h.genre==="recup"?"Récupération":"Heures sup")+" : <b>"
+          +(h.genre==="recup"?"":"+")+formatMinutes(h.minutes)+"</b>"
+          +(h.note?"<small>"+echapper(h.note)+"</small>":"")});
+    });
+    vue.rdv.forEach(function(e){
+      lignes.push({champ:"rdv",source:e.source,item:e.item,
+        html:"Rendez-vous"+(e.item.heure?" à <b>"+echapper(e.item.heure.replace(":", "h"))+"</b>":"")
+          +(e.item.texte?"<small>"+echapper(e.item.texte)+"</small>":"")});
+    });
+    vue.notes.forEach(function(e){
+      lignes.push({champ:"notes",source:e.source,item:e.item,
+        html:"Note<small>"+echapper(e.item.texte)+"</small>"});
+    });
+    vue.anniversaires.forEach(function(e){
+      lignes.push({champ:"anniversaires",source:e.source,item:e.item,
+        html:"🎂 Anniversaire"+(e.item.texte?" : <b>"+echapper(e.item.texte)+"</b>":"")
+          +(e.item.annuel?"<small>tous les ans</small>":"")});
+    });
+    if(lignes.length){
+      var titre=document.createElement("p");
+      titre.className="titre-extra"; titre.textContent="Ce jour-là";
+      bloc.appendChild(titre);
+      lignes.forEach(function(l){
+        var item=document.createElement("div");
+        item.className="extra-item";
+        var infos=document.createElement("span");
+        infos.className="infos-extra"; infos.innerHTML=l.html;
+        var modif=document.createElement("button");
+        modif.type="button"; modif.className="petit-btn or"; modif.textContent="Modifier";
+        modif.addEventListener("click",function(){
+          ouvrirFormulaireExtra(l.champ,cle,agent,l.item,l.source);
+        });
+        var suppr=document.createElement("button");
+        suppr.type="button"; suppr.className="petit-btn danger"; suppr.textContent="Supprimer";
+        suppr.addEventListener("click",function(){
+          supprimerExtra(agent,l.source,l.champ,l.item.id);
+          toast("Supprimé");
+          ouvrirChoixJour(cle,agent===agentActif()?null:agent);
+        });
+        item.appendChild(infos); item.appendChild(modif); item.appendChild(suppr);
+        bloc.appendChild(item);
+      });
+    }
+    [
+      ["heures","+ Ajouter des heures sup ou de récup"],
+      ["rdv","+ Ajouter un rendez-vous"],
+      ["notes","+ Ajouter une note"],
+      ["anniversaires","+ Ajouter un anniversaire"]
+    ].forEach(function(b){
+      var btn=document.createElement("button");
+      btn.type="button"; btn.className="btn-ajout-extra"; btn.textContent=b[1];
+      btn.addEventListener("click",function(){ ouvrirFormulaireExtra(b[0],cle,agent,null,cle); });
+      bloc.appendChild(btn);
+    });
+    zone.appendChild(bloc);
+  }
+
+  function ouvrirFormulaireExtra(champ,cle,agent,itemExistant,source){
+    var retour=function(){ ouvrirChoixJour(cle,agent===agentActif()?null:agent); };
+    var titres={heures:"Heures sup ou de récup",rdv:"Rendez-vous",notes:"Note du jour",anniversaires:"Anniversaire"};
+    ouvrirFenetre((itemExistant?"Modifier — ":"Ajouter — ")+titres[champ],
+      dateLongue(depuisIso(cle))+(agent?" — "+agent.nom:""));
+    var zone=document.getElementById("fenetreJour");
+    var form=document.createElement("div");
+    form.className="form-extra";
+    var item=itemExistant?Object.assign({},itemExistant):{id:nouvelId()};
+    var lire=null;
+    function champTexte(label,valeur,placeholder){
+      var l=document.createElement("label"); l.className="champ"; l.textContent=label;
+      var input=document.createElement("input");
+      input.type="text"; input.value=valeur||""; input.placeholder=placeholder||"";
+      input.autocomplete="off"; input.maxLength=200;
+      form.appendChild(l); form.appendChild(input);
+      return input;
+    }
+    if(champ==="heures"){
+      var genre=item.genre==="recup"?"recup":"sup";
+      var l0=document.createElement("label"); l0.className="champ"; l0.textContent="Type";
+      var choix=document.createElement("div"); choix.className="choix-sup-recup";
+      [["sup","Heures sup"],["recup","Récupération"]].forEach(function(o){
+        var b=document.createElement("button");
+        b.type="button"; b.textContent=o[1];
+        b.className=(genre===o[0]?"choisi":"");
+        b.addEventListener("click",function(){
+          genre=o[0];
+          choix.querySelectorAll("button").forEach(function(x){ x.classList.remove("choisi"); });
+          b.classList.add("choisi");
+        });
+        choix.appendChild(b);
+      });
+      form.appendChild(l0); form.appendChild(choix);
+      var ligne=document.createElement("div"); ligne.className="ligne2";
+      var colH=document.createElement("div"), colM=document.createElement("div");
+      var lh=document.createElement("label"); lh.className="champ"; lh.textContent="Heures";
+      var inH=document.createElement("input");
+      inH.type="number"; inH.min="0"; inH.max="24"; inH.step="1"; inH.inputMode="numeric";
+      inH.value=String(Math.floor((+item.minutes||0)/60));
+      var lm=document.createElement("label"); lm.className="champ"; lm.textContent="Minutes";
+      var inM=document.createElement("input");
+      inM.type="number"; inM.min="0"; inM.max="59"; inM.step="5"; inM.inputMode="numeric";
+      inM.value=String((+item.minutes||0)%60);
+      colH.appendChild(lh); colH.appendChild(inH);
+      colM.appendChild(lm); colM.appendChild(inM);
+      ligne.appendChild(colH); ligne.appendChild(colM);
+      form.appendChild(ligne);
+      var inNote=champTexte("Note (facultatif)",item.note,"Ex. remplacement, débordement…");
+      lire=function(){
+        var minutes=(parseInt(inH.value,10)||0)*60+(parseInt(inM.value,10)||0);
+        if(minutes<=0){ toast("Indiquez une durée"); return null; }
+        if(minutes>24*60){ toast("Durée trop grande"); return null; }
+        item.genre=genre; item.minutes=minutes; item.note=inNote.value.trim();
+        return item;
+      };
+    }else if(champ==="rdv"){
+      var lh2=document.createElement("label"); lh2.className="champ"; lh2.textContent="Heure";
+      var inHeure=document.createElement("input");
+      inHeure.type="time"; inHeure.value=item.heure||"";
+      form.appendChild(lh2); form.appendChild(inHeure);
+      var inTexte=champTexte("Rendez-vous",item.texte,"Ex. médecin, réunion…");
+      lire=function(){
+        if(!inHeure.value && !inTexte.value.trim()){ toast("Indiquez une heure ou un texte"); return null; }
+        item.heure=inHeure.value; item.texte=inTexte.value.trim();
+        return item;
+      };
+    }else if(champ==="notes"){
+      var ln=document.createElement("label"); ln.className="champ"; ln.textContent="Note";
+      var inNote2=document.createElement("textarea");
+      inNote2.value=item.texte||""; inNote2.maxLength=500;
+      inNote2.placeholder="Écrivez la note du jour…";
+      form.appendChild(ln); form.appendChild(inNote2);
+      lire=function(){
+        if(!inNote2.value.trim()){ toast("Écrivez la note"); return null; }
+        item.texte=inNote2.value.trim();
+        return item;
+      };
+    }else{
+      var inNom=champTexte("Anniversaire de",item.texte,"Prénom ou nom");
+      var lab=document.createElement("label"); lab.className="interrupteur";
+      var inAnnuel=document.createElement("input");
+      inAnnuel.type="checkbox"; inAnnuel.checked=item.annuel!==false;
+      lab.appendChild(inAnnuel);
+      lab.appendChild(document.createTextNode(" Tous les ans, le même jour"));
+      form.appendChild(lab);
+      lire=function(){
+        if(!inNom.value.trim()){ toast("Indiquez le nom"); return null; }
+        item.texte=inNom.value.trim(); item.annuel=inAnnuel.checked;
+        return item;
+      };
+    }
+    var actions=document.createElement("div"); actions.className="actions-extra";
+    var btnOk=document.createElement("button");
+    btnOk.type="button"; btnOk.className="btn-large btn-or"; btnOk.textContent="Enregistrer";
+    btnOk.addEventListener("click",function(){
+      var pret=lire(); if(!pret) return;
+      poserExtra(agent,source||cle,champ,pret);
+      toast("Enregistré");
+      retour();
+    });
+    actions.appendChild(btnOk);
+    if(itemExistant){
+      var btnSuppr=document.createElement("button");
+      btnSuppr.type="button"; btnSuppr.className="btn-large btn-danger"; btnSuppr.textContent="Supprimer";
+      btnSuppr.addEventListener("click",function(){
+        supprimerExtra(agent,source||cle,champ,item.id);
+        toast("Supprimé");
+        retour();
+      });
+      actions.appendChild(btnSuppr);
+    }
+    var btnRetour=document.createElement("button");
+    btnRetour.type="button"; btnRetour.className="btn-large"; btnRetour.textContent="Retour au jour";
+    btnRetour.addEventListener("click",retour);
+    actions.appendChild(btnRetour);
+    form.appendChild(actions);
+    zone.appendChild(form);
+  }
+
   function ouvrirChoixJour(cle,agentCible){
     var agent=agentCible||agentActif();
     var actuel=agent?agent.jours[cle]:null;
     if(actuel && !TYPES[actuel]) actuel=null;
     var rouvrir=function(){ ouvrirChoixJour(cle,agentCible); };
-    ouvrirFenetre("Choisir un type",
-      dateLongue(depuisIso(cle))
+    ouvrirFenetre(dateLongue(depuisIso(cle)),
+      "Type de journée : "+(actuel?(TYPES[actuel].nom+(TYPES[actuel].horaires?" "+TYPES[actuel].horaires:"")):"aucune")
       +(agentCible?" — "+agentCible.nom:"")
-      +(actuel?(" · Actuellement : "+TYPES[actuel].nom):""));
+      +" · Touchez un type ci-dessous pour le changer.");
+    rendreJourExtras(cle,agent);
     document.getElementById("fenetreRecherche").style.display="block";
     var zone=document.getElementById("fenetreChoix");
     zone.style.gridTemplateColumns="1fr";
@@ -1554,7 +1873,7 @@
     if(!nom){ toast("Écrivez le nom de l'agent"); return null; }
     var existe=etat.agents.find(function(a){return normaliser(a.nom)===normaliser(nom);});
     if(existe){ toast(existe.nom+" est déjà dans la liste"); return existe; }
-    var agent={id:nouvelId(), nom:nom, jours:{}};
+    var agent={id:nouvelId(), nom:nom, jours:{}, extras:{}};
     etat.agents.push(agent);
     etat.actifId=agent.id;
     sauver(); majNom(); rendreCalendrier();
@@ -1692,7 +2011,7 @@
     });
     var estMoisCourant=(annee===aujourdhui.getFullYear()&&mois===aujourdhui.getMonth());
     var estMoisPasse=(annee<aujourdhui.getFullYear()||(annee===aujourdhui.getFullYear()&&mois<aujourdhui.getMonth()));
-    // Cycle : série de vacations en cours (ou la prochaine) dans le mois, comme la carte CYCLE du CONET.
+    // Cycle : série de vacations en cours (ou la prochaine) dans le mois.
     var cycle=null;
     if(series.length>0){
       if(estMoisCourant){
@@ -1704,7 +2023,9 @@
         cycle={numero:series.length,serie:null,total:series.length};
       }
     }
+    var totauxEx=totauxExtrasMois(agent);
     return {
+      supMinutes:totauxEx.supMinutes, recupMinutes:totauxEx.recupMinutes,
       agent:agent, nbJours:nbJours, compteurs:compteurs, faits:faits, remplis:remplis,
       vides:nbJours-remplis,
       joursTravailles:joursTravailles, joursFaits:joursFaits,
@@ -1749,7 +2070,11 @@
       +'</div>';
   }
   function htmlChipsRapport(r){
+    var chipsExtras="";
+    if(r.supMinutes>0) chipsExtras+='<span class="rapport-chip" style="background:#171205;color:var(--or2);border:1px solid var(--or)">Heures sup <b>+'+formatMinutes(r.supMinutes)+'</b></span>';
+    if(r.recupMinutes>0) chipsExtras+='<span class="rapport-chip" style="background:#14213d;color:#a5d8f5">Récup <b>'+formatMinutes(r.recupMinutes)+'</b></span>';
     return '<div class="rapport-detail">'
+      +chipsExtras
       +ORDRE.map(function(t){
         var type=TYPES[t];
         var nom=(t==="CP")?"Congé / CP":type.court;
@@ -1806,7 +2131,7 @@
       +' <span style="color:var(--doux);font-weight:500;text-transform:capitalize">· '+echapper(nomMois(moisAffiche))+"</span></h3>"
       +htmlCartesRapport(r)+htmlChipsRapport(r)
       +'<div style="height:14px"></div>';
-    if(r.remplis===0){
+    if(r.remplis===0 && r.supMinutes===0 && r.recupMinutes===0){
       html+="<p>Aucune vacation ce mois-ci pour "+echapper(agent.nom)+". Importez le fichier Excel ou touchez un jour du calendrier pour le remplir.</p>";
     }else{
       ORDRE.forEach(function(t){
@@ -1818,6 +2143,8 @@
       });
       html+='<div class="stat-total"><span>Heures faites (selon la durée de référence de chaque type travaillé)</span><b>'+formatHeures(r.heuresFaites)+' h</b></div>';
       html+='<div class="stat-total"><span>Heures prévues du mois</span><b>'+formatHeures(r.heuresPrevues)+' h</b></div>';
+      html+='<div class="stat-total"><span>Heures supplémentaires du mois</span><b>+'+formatMinutes(r.supMinutes)+'</b></div>';
+      html+='<div class="stat-total"><span>Récupération du mois</span><b>'+formatMinutes(r.recupMinutes)+'</b></div>';
       html+='<div class="stat-total"><span>Jours travaillés</span><b>'+r.joursFaits+' fait'+(r.joursFaits>1?"s":"")+' / '+r.joursTravailles+' prévu'+(r.joursTravailles>1?"s":"")+'</b></div>';
       if(TYPES.R){
         html+='<div class="stat-total"><span>Repos</span><b>'+r.compteurs.R+(r.compteurs.R>1?" jours":" jour")+'</b></div>';
@@ -1849,7 +2176,10 @@
           +'<span class="heures-agent">'+formatHeures(ra.heuresFaites)+' h faites / '+formatHeures(ra.heuresPrevues)+' h prévues</span></span>'
           +'<span class="detail-agent" style="display:block">'+ra.joursTravailles+' jours travaillés · '
           +ORDRE.map(function(t){ return ra.compteurs[t]+" "+echapper(TYPES[t].nom.toLowerCase()); }).join(" · ")
-          +' · '+ra.dimanches+' dimanches travaillés</span>'
+          +' · '+ra.dimanches+' dimanches travaillés'
+          +(ra.supMinutes>0?' · heures sup +'+formatMinutes(ra.supMinutes):'')
+          +(ra.recupMinutes>0?' · récup '+formatMinutes(ra.recupMinutes):'')
+          +'</span>'
           +'</button>';
       });
       carteTous.innerHTML=htmlTous;
@@ -2322,7 +2652,7 @@
     liste.forEach(function(importe){
       var existant=etat.agents.find(function(a){return normaliser(a.nom)===normaliser(importe.nom);});
       if(!existant){
-        existant={id:nouvelId(), nom:importe.nom, jours:{}};
+        existant={id:nouvelId(), nom:importe.nom, jours:{}, extras:{}};
         etat.agents.push(existant);
       }
       Object.assign(existant.jours, importe.jours);
